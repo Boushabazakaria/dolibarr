@@ -96,6 +96,7 @@ $search_sale 	= GETPOSTINT('search_sale');
 $search_id = GETPOST('search_id', 'alpha');
 $search_ref 	= GETPOST('sf_ref') ? GETPOST('sf_ref', 'alpha') : GETPOST('search_ref', 'alpha');
 $search_refcustomer = GETPOST('search_refcustomer', 'alpha');
+$search_label = GETPOST('search_label', 'alpha');
 $search_refproject = GETPOST('search_refproject', 'alpha');
 $search_project = GETPOST('search_project', 'alpha');
 $search_societe = GETPOST('search_societe', 'alpha');
@@ -237,7 +238,8 @@ $arrayfields = array(
 	'p.rowid' => array('label' => "TechnicalID", 'checked' => (getDolGlobalInt('MAIN_SHOW_TECHNICAL_ID') ? '1' : '-1'), 'enabled' => '1', 'position' => 1),
 	'p.ref' => array('label' => "Ref", 'checked' => '1', 'position' => 2),
 	'p.ref_client' => array('label' => "RefCustomer", 'checked' => '-1', 'position' => 3),
-	'pr.ref' => array('label' => "ProjectRef", 'checked' => '1', 'enabled' => (isModEnabled('project') ? '1' : '0'), 'position' => 4),
+	'p.label' => array('label' => "Label", 'checked' => '0', 'position' => 4),
+	'pr.ref' => array('label' => "ProjectRef", 'checked' => '1', 'enabled' => (isModEnabled('project') ? '1' : '0'), 'position' => 5),
 	'pr.title' => array('label' => "ProjectLabel", 'checked' => '0', 'enabled' => (isModEnabled('project') ? '1' : '0'), 'position' => 5),
 	's.nom' => array('label' => "ThirdParty", 'checked' => '1', 'position' => 6),
 	's.name_alias' => array('label' => "AliasNameShort", 'checked' => '-1', 'position' => 7),
@@ -374,6 +376,7 @@ if (empty($reshook)) {
 		$search_id = '';
 		$search_ref = '';
 		$search_refcustomer = '';
+		$search_label = '';
 		$search_refproject = '';
 		$search_project = '';
 		$search_societe = '';
@@ -607,7 +610,7 @@ $sql .= " typent.code as typent_code,";
 $sql .= " ava.rowid as availability,";
 $sql .= " country.code as country_code,";
 $sql .= " state.code_departement as state_code, state.nom as state_name,";
-$sql .= ' p.rowid, p.entity, p.note_private, p.total_ht, p.total_tva, p.total_ttc, p.localtax1, p.localtax2, p.ref, p.ref_client, p.fk_statut as status, p.import_key, p.fk_user_author, p.datep as dp, p.fin_validite as dfv, p.date_livraison as ddelivery,';
+$sql .= ' p.rowid, p.entity, p.note_private, p.total_ht, p.total_tva, p.total_ttc, p.localtax1, p.localtax2, p.ref, p.ref_client, p.libelle as label, p.fk_statut as status, p.import_key, p.fk_user_author, p.datep as dp, p.fin_validite as dfv, p.date_livraison as ddelivery,';
 $sql .= ' p.fk_multicurrency, p.multicurrency_code, p.multicurrency_tx, p.multicurrency_total_ht, p.multicurrency_total_tva, p.multicurrency_total_ttc,';
 $sql .= ' p.datec as date_creation, p.tms as date_modification, p.date_cloture as date_cloture,';
 $sql .= ' p.date_signature as dsignature,';
@@ -671,6 +674,9 @@ if ($search_ref) {
 }
 if ($search_refcustomer) {
 	$sql .= natural_search('p.ref_client', $search_refcustomer);
+}
+if ($search_label) {
+	$sql .= natural_search('p.libelle', $search_label);
 }
 if ($search_refproject) {
 	if (empty($arrayfields['pr.title']['checked'])) {
@@ -1080,6 +1086,9 @@ if ($search_ref) {
 if ($search_refcustomer) {
 	$param .= '&search_refcustomer='.urlencode($search_refcustomer);
 }
+if ($search_label) {
+	$param .= '&search_label='.urlencode($search_label);
+}
 if ($search_refproject) {
 	$param .= '&search_refproject='.urlencode($search_refproject);
 }
@@ -1388,6 +1397,9 @@ foreach ($arrayfields as $key => $val) {
 			print '<input class="flat maxwidth50" type="text" name="search_refcustomer" value="'.dol_escape_htmltag($search_refcustomer).'">';
 			print '</td>';
 			break;
+		case 'p.label':
+			print '<td class="liste_titre"><input class="flat maxwidth75imp" type="text" name="search_label" value="'.dol_escape_htmltag($search_label).'"></td>';
+			break;
 		case 'pr.ref':
 			print '<td class="liste_titre">';
 			print '<input class="flat maxwidth50" type="text" name="search_refproject" value="'.dol_escape_htmltag($search_refproject).'">';
@@ -1693,6 +1705,10 @@ foreach ($arrayfields as $key => $val) {
 			break;
 		case 'p.ref_client':
 			print_liste_field_titre($arrayfields['p.ref_client']['label'], $_SERVER["PHP_SELF"], 'p.ref_client', '', $param, '', $sortfield, $sortorder);
+			$totalarray['nbfield']++;
+			break;
+		case 'p.label':
+			print_liste_field_titre($arrayfields['p.label']['label'], $_SERVER['PHP_SELF'], "p.libelle,p.rowid", '', $param, '', $sortfield, $sortorder);
 			$totalarray['nbfield']++;
 			break;
 		case 'pr.ref':
@@ -2080,6 +2096,14 @@ while ($i < $imaxinloop) {
 						$totalarray['nbfield']++;
 					}
 					break;
+				case 'p.label':
+					print '<td class="nowrap tdoverflowmax125" title="'.dol_escape_htmltag($obj->label).'">';
+					print dol_escape_htmltag($obj->label);
+					print '</td>';
+					if (!$i) {
+						$totalarray['nbfield']++;
+					}
+					break;
 				case 'pr.ref':
 					// Project ref
 					// When the project label column is not displayed, we show the project label under the project ref
@@ -2174,7 +2198,7 @@ while ($i < $imaxinloop) {
 
 					print '<td class="center">';
 					if (!empty($obj->typent_code)) {
-						print $typenArray[$obj->typent_code];
+						print $typenArray[$obj->typent_code] ?? '';
 					}
 					print '</td>';
 					if (!$i) {
@@ -2440,20 +2464,20 @@ while ($i < $imaxinloop) {
 						} elseif ($nbofsalesrepresentative > 0) {
 							$userstatic = new User($db);
 							$j = 0;
-							foreach ($listsalesrepresentatives as $val) {
-								$userstatic->id = $val['id'];
-								$userstatic->lastname = $val['lastname'];
-								$userstatic->firstname = $val['firstname'];
-								$userstatic->email = $val['email'];
-								$userstatic->status = $val['statut'];
-								$userstatic->entity = $val['entity'];
-								$userstatic->photo = $val['photo'];
-								$userstatic->login = $val['login'];
-								$userstatic->office_phone = $val['office_phone'];
-								$userstatic->office_fax = $val['office_fax'];
-								$userstatic->user_mobile = $val['user_mobile'];
-								$userstatic->job = $val['job'];
-								$userstatic->gender = $val['gender'];
+							foreach ($listsalesrepresentatives as $salesrep) {
+								$userstatic->id = $salesrep['id'];
+								$userstatic->lastname = $salesrep['lastname'];
+								$userstatic->firstname = $salesrep['firstname'];
+								$userstatic->email = $salesrep['email'];
+								$userstatic->status = $salesrep['statut'];
+								$userstatic->entity = $salesrep['entity'];
+								$userstatic->photo = $salesrep['photo'];
+								$userstatic->login = $salesrep['login'];
+								$userstatic->office_phone = $salesrep['office_phone'];
+								$userstatic->office_fax = $salesrep['office_fax'];
+								$userstatic->user_mobile = $salesrep['user_mobile'];
+								$userstatic->job = $salesrep['job'];
+								$userstatic->gender = $salesrep['gender'];
 								//print '<div class="float">':
 								print ($nbofsalesrepresentative < 2) ? $userstatic->getNomUrl(-1, '', 0, 0, 12) : $userstatic->getNomUrl(-2);
 								$j++;
@@ -2516,8 +2540,8 @@ while ($i < $imaxinloop) {
 					break;
 				// Date creation
 				case 'p.datec':
-					print '<td class="nowraponall center">';
-					print dol_print_date($db->jdate($obj->date_creation), 'dayhour', 'tzuser');
+					print '<td class="nowraponall center celldateheight">';
+					print dolPrintDates($db->jdate($obj->date_creation));
 					print '</td>';
 					if (!$i) {
 						$totalarray['nbfield']++;
@@ -2525,8 +2549,8 @@ while ($i < $imaxinloop) {
 					break;
 				// Date modification
 				case 'p.tms':
-					print '<td class="nowraponall center">';
-					print dol_print_date($db->jdate($obj->date_modification), 'dayhour', 'tzuser');
+					print '<td class="nowraponall center celldateheight">';
+					print dolPrintDates($db->jdate($obj->date_modification));
 					print '</td>';
 					if (!$i) {
 						$totalarray['nbfield']++;
@@ -2534,8 +2558,8 @@ while ($i < $imaxinloop) {
 					break;
 				// Date cloture
 				case 'p.date_cloture':
-					print '<td class="nowraponall center">';
-					print dol_print_date($db->jdate($obj->date_cloture), 'dayhour', 'tzuser');
+					print '<td class="nowraponall center celldateheight">';
+					print dolPrintDates($db->jdate($obj->date_cloture));
 					print '</td>';
 					if (!$i) {
 						$totalarray['nbfield']++;

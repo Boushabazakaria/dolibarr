@@ -103,6 +103,7 @@ $userid = GETPOSTINT('userid');
 $search_id = GETPOST('search_id', 'alpha');
 $search_ref = GETPOST('sf_ref') ? GETPOST('sf_ref', 'alpha') : GETPOST('search_ref', 'alpha');
 $search_refcustomer = GETPOST('search_refcustomer', 'alpha');
+$search_label = GETPOST('search_label', 'alpha');
 $search_type = GETPOST('search_type', 'intcomma');
 $search_subtype = GETPOST('search_subtype', 'intcomma');
 $search_project_ref = GETPOST('search_project_ref', 'alpha');
@@ -272,6 +273,7 @@ $arrayfields = array(
 	'f.rowid' => array('label' => "TechnicalID", 'checked' => (getDolGlobalInt('MAIN_SHOW_TECHNICAL_ID') ? '1' : '-1'), 'enabled' => '1', 'position' => 1),
 	'f.ref' => array('label' => "Ref", 'checked' => '1', 'position' => 5),
 	'f.ref_client' => array('label' => "RefCustomer", 'checked' => '-1', 'position' => 10),
+	'f.label' => array('label' => "Label", 'checked' => '0', 'position' => 11),
 	'f.type' => array('label' => "Type", 'checked' => '0', 'position' => 15),
 	'f.subtype' => array('label' => "InvoiceSubtype", 'checked' => '0', 'position' => 17),
 	'f.datef' => array('label' => "DateInvoice", 'checked' => '1', 'position' => 20),
@@ -441,6 +443,7 @@ if (GETPOST('button_removefilter_x', 'alpha') || GETPOST('button_removefilter', 
 	$search_id = '';
 	$search_ref = '';
 	$search_refcustomer = '';
+	$search_label = '';
 	$search_type = '';
 	$search_subtype = '';
 	$search_project_ref = '';
@@ -810,7 +813,7 @@ $selectedfields = $form->multiSelectArrayWithCheckbox('selectedfields', $arrayfi
 // Build and execute select
 // --------------------------------------------------------------------
 $sql = 'SELECT';
-$sql .= ' f.rowid as id, f.ref, f.ref_client, f.fk_soc, f.type, f.subtype, f.note_private, f.note_public, f.increment, f.fk_mode_reglement, f.fk_cond_reglement, ba.rowid as bid, ba.ref as bref, ba.label as blabel, ba.number as bnumber, ba.account_number as baccount_number, ba.fk_accountancy_journal as baccountancy_journal, f.total_ht, f.total_tva, f.total_ttc,';
+$sql .= ' f.rowid as id, f.ref, f.ref_client, f.libelle as label, f.fk_soc, f.type, f.subtype, f.note_private, f.note_public, f.increment, f.fk_mode_reglement, f.fk_cond_reglement, ba.rowid as bid, ba.ref as bref, ba.label as blabel, ba.number as bnumber, ba.account_number as baccount_number, ba.fk_accountancy_journal as baccountancy_journal, f.total_ht, f.total_tva, f.total_ttc,';
 $sql .= ' f.localtax1 as total_localtax1, f.localtax2 as total_localtax2,';
 $sql .= ' f.fk_user_author,';
 $sql .= ' f.fk_multicurrency, f.multicurrency_code, f.multicurrency_tx, f.multicurrency_total_ht, f.multicurrency_total_tva as multicurrency_total_vat, f.multicurrency_total_ttc,';
@@ -909,6 +912,9 @@ if ($search_ref) {
 }
 if ($search_refcustomer) {
 	$sql .= natural_search('f.ref_client', $search_refcustomer);
+}
+if ($search_label) {
+	$sql .= natural_search('f.libelle', $search_label);
 }
 if ($search_type != '' && $search_type != '-1') {
 	$sql .= " AND f.type IN (".$db->sanitize($db->escape($search_type)).")";
@@ -1414,6 +1420,9 @@ if ($search_note_public) {
 if ($search_refcustomer) {
 	$param .= '&search_refcustomer='.urlencode($search_refcustomer);
 }
+if ($search_label) {
+	$param .= '&search_label='.urlencode($search_label);
+}
 if ($search_project_ref) {
 	$param .= '&search_project_ref='.urlencode($search_project_ref);
 }
@@ -1775,6 +1784,9 @@ foreach ($arrayfields as $key => $val) {
 			print '<td class="liste_titre">';
 			print '<input class="flat maxwidth50imp" type="text" name="search_refcustomer" value="'.dol_escape_htmltag($search_refcustomer).'">';
 			print '</td>';
+			break;
+		case 'f.label':
+			print '<td class="liste_titre"><input class="flat maxwidth75imp" type="text" name="search_label" value="'.dol_escape_htmltag($search_label).'"></td>';
 			break;
 		// Type
 		case 'f.type':
@@ -2169,6 +2181,10 @@ foreach ($arrayfields as $key => $val) {
 			break;
 		case 'f.ref_client':
 			print_liste_field_titre($arrayfields['f.ref_client']['label'], $_SERVER["PHP_SELF"], 'f.ref_client', '', $param, '', $sortfield, $sortorder);
+			$totalarray['nbfield']++;
+			break;
+		case 'f.label':
+			print_liste_field_titre($arrayfields['f.label']['label'], $_SERVER['PHP_SELF'], "f.libelle,f.rowid", '', $param, '', $sortfield, $sortorder);
 			$totalarray['nbfield']++;
 			break;
 		case 'f.type':
@@ -2686,6 +2702,14 @@ if ($num > 0) {
 							$totalarray['nbfield']++;
 						}
 						break;
+					case 'f.label':
+						print '<td class="nowrap tdoverflowmax125" title="'.dol_escape_htmltag($obj->label).'">';
+						print dol_escape_htmltag($obj->label);
+						print '</td>';
+						if (!$i) {
+							$totalarray['nbfield']++;
+						}
+						break;
 					// Type
 					case 'f.type':
 						print '<td class="nowraponall tdoverflowmax100" title="'.$facturestatic->getLibType().'">';
@@ -2859,9 +2883,9 @@ if ($num > 0) {
 						if (!is_array($typenArray) || count($typenArray) == 0) {
 							$typenArray = $formcompany->typent_array(1);
 						}
-						print '<td class="center tdoverflowmax100" title="'.dolPrintHTMLForAttribute($typenArray[$obj->typent_code]).'">';
+						print '<td class="center tdoverflowmax100" title="'.dolPrintHTMLForAttribute($typenArray[$obj->typent_code] ?? '').'">';
 						if (!empty($obj->typent_code)) {
-							print $typenArray[$obj->typent_code];
+							print $typenArray[$obj->typent_code] ?? '';
 						}
 						print '</td>';
 						if (!$i) {
@@ -3039,20 +3063,20 @@ if ($num > 0) {
 								print $nbofsalesrepresentative;
 							} elseif ($nbofsalesrepresentative > 0) {
 								$j = 0;
-								foreach ($listsalesrepresentatives as $val) {
-									$userstatic->id = $val['id'];
-									$userstatic->lastname = $val['lastname'];
-									$userstatic->firstname = $val['firstname'];
-									$userstatic->email = $val['email'];
-									$userstatic->status = $val['statut'];
-									$userstatic->entity = $val['entity'];
-									$userstatic->photo = $val['photo'];
-									$userstatic->login = $val['login'];
-									$userstatic->office_phone = $val['office_phone'];
-									$userstatic->office_fax = $val['office_fax'];
-									$userstatic->user_mobile = $val['user_mobile'];
-									$userstatic->job = $val['job'];
-									$userstatic->gender = $val['gender'];
+								foreach ($listsalesrepresentatives as $salesrep) {
+									$userstatic->id = $salesrep['id'];
+									$userstatic->lastname = $salesrep['lastname'];
+									$userstatic->firstname = $salesrep['firstname'];
+									$userstatic->email = $salesrep['email'];
+									$userstatic->status = $salesrep['statut'];
+									$userstatic->entity = $salesrep['entity'];
+									$userstatic->photo = $salesrep['photo'];
+									$userstatic->login = $salesrep['login'];
+									$userstatic->office_phone = $salesrep['office_phone'];
+									$userstatic->office_fax = $salesrep['office_fax'];
+									$userstatic->user_mobile = $salesrep['user_mobile'];
+									$userstatic->job = $salesrep['job'];
+									$userstatic->gender = $salesrep['gender'];
 									//print '<div class="float">':
 									print ($nbofsalesrepresentative < 2) ? $userstatic->getNomUrl(-1, '', 0, 0, 12) : $userstatic->getNomUrl(-2);
 									$j++;
@@ -3232,8 +3256,8 @@ if ($num > 0) {
 						break;
 					// Date creation
 					case 'f.datec':
-						print '<td class="nowraponall center">';
-						print dol_print_date($db->jdate($obj->date_creation), 'dayhour', 'tzuserrel');
+						print '<td class="nowraponall center celldateheight">';
+						print dolPrintDates($db->jdate($obj->date_creation));
 						print '</td>';
 						if (!$i) {
 							$totalarray['nbfield']++;
@@ -3241,8 +3265,8 @@ if ($num > 0) {
 						break;
 					// Date modification
 					case 'f.tms':
-						print '<td class="nowraponall center">';
-						print dol_print_date($db->jdate($obj->date_modification), 'dayhour', 'tzuserrel');
+						print '<td class="nowraponall center celldateheight">';
+						print dolPrintDates($db->jdate($obj->date_modification));
 						print '</td>';
 						if (!$i) {
 							$totalarray['nbfield']++;
@@ -3250,8 +3274,8 @@ if ($num > 0) {
 						break;
 					// Date closing
 					case 'f.date_closing':
-						print '<td class="nowraponall center">';
-						print dol_print_date($db->jdate($obj->date_closing), 'dayhour', 'tzuserrel');
+						print '<td class="nowraponall center celldateheight">';
+						print dolPrintDates($db->jdate($obj->date_closing));
 						print '</td>';
 						if (!$i) {
 							$totalarray['nbfield']++;
