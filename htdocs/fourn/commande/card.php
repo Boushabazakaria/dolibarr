@@ -74,7 +74,6 @@ if (isModEnabled('project')) {
 	require_once DOL_DOCUMENT_ROOT.'/projet/class/project.class.php';
 	require_once DOL_DOCUMENT_ROOT.'/core/class/html.formprojet.class.php';
 }
-require_once NUSOAP_PATH.'/nusoap.php'; // Include SOAP
 
 if (isModEnabled('variants')) {
 	require_once DOL_DOCUMENT_ROOT.'/variants/class/ProductCombination.class.php';
@@ -233,6 +232,14 @@ if (empty($reshook)) {
 
 	if ($action == 'setref_supplier' && $usercancreate) {
 		$result = $object->setValueFrom('ref_supplier', GETPOST('ref_supplier', 'alpha'), '', null, 'text', '', $user, 'ORDER_SUPPLIER_MODIFY');
+		if ($result < 0) {
+			setEventMessages($object->error, $object->errors, 'errors');
+		}
+	} elseif ($action == 'setlabel' && $usercancreate) {
+		// Set label
+		$object->fetch($id);
+		$object->label = GETPOST('label');
+		$result = $object->update($user);
 		if ($result < 0) {
 			setEventMessages($object->error, $object->errors, 'errors');
 		}
@@ -964,7 +971,10 @@ if (empty($reshook)) {
 			exit();
 		} else {
 			$db->rollback();
-			setEventMessages($object->error, $object->errors, 'errors');
+			// A failed form check has already shown its own message and left $object->error empty
+			if (!empty($object->error) || !empty($object->errors)) {
+				setEventMessages($object->error, $object->errors, 'errors');
+			}
 		}
 
 		$action = '';
@@ -1681,6 +1691,8 @@ if (empty($reshook)) {
 
 			// Creation commande
 			$object->ref_supplier = GETPOST('refsupplier');
+			$object->label   = GETPOST('label', 'alphanohtml');
+			$object->libelle = $object->label; // deprecated
 			$object->socid = $socid;
 			$object->cond_reglement_id = GETPOSTINT('cond_reglement_id');
 			$object->deposit_percent = GETPOSTFLOAT('cond_reglement_id_deposit_percent');
@@ -2174,6 +2186,9 @@ if ($action == 'create') {
 			print '</td><td><input name="refsupplier" type="text"></td>';
 			print '</tr>';
 		}
+
+		// Label
+		print '<tr><td>'.$langs->trans('Label').'</td><td><input class="minwidth300" name="label" value="'.dol_escape_htmltag(GETPOST('label')).'" type="text"></td></tr>';
 
 		if (!empty($societe->id) && $societe->id > 0) {
 			// Discounts for third party
@@ -2690,6 +2705,12 @@ if ($action == 'create') {
 		print '<div class="underbanner clearboth"></div>';
 
 		print '<table class="border tableforfield centpercent">';
+
+		// Label
+		print '<tr>';
+		print '<td>'.$form->editfieldkey("Label", 'label', $object->label, $object, (int) $usercancreate).'</td>';
+		print '<td>'.$form->editfieldval("Label", 'label', $object->label, $object, $usercancreate, 'string', '', null, null, '', 0).'</td>';
+		print '</tr>';
 
 		// Date
 		if ($object->methode_commande_id > 0) {

@@ -359,6 +359,8 @@ if (empty($reshook)) {
 			$object->size_units = GETPOSTINT('size_units');
 			$object->weight_units = GETPOSTINT('weight_units');
 			$object->ref_customer = GETPOST('ref_customer', 'alpha');
+			$object->label   = GETPOST('label', 'alphanohtml');
+			$object->libelle = $object->label; // deprecated
 			$object->model_pdf = GETPOST('model');
 			$object->date_delivery = $date_delivery; // Date delivery planned
 			$object->date_shipping = $date_shipping; // Sending date
@@ -399,6 +401,8 @@ if (empty($reshook)) {
 			$object->size_units = GETPOSTINT('size_units');
 			$object->weight_units = GETPOSTINT('weight_units');
 			$object->ref_customer = GETPOST('ref_customer', 'alpha');
+			$object->label   = GETPOST('label', 'alphanohtml');
+			$object->libelle = $object->label; // deprecated
 			$object->model_pdf = GETPOST('model');
 			$object->date_delivery = $date_delivery; // Date delivery planned
 			$object->date_shipping = $date_shipping; // Sending date
@@ -835,6 +839,14 @@ if (empty($reshook)) {
 		}
 		setEventMessages($object->error, $object->errors, 'errors');
 		$action = "";
+	} elseif ($action == 'setlabel' && $usercancreate) {
+		// Set label
+		$object->fetch($id);
+		$object->label = GETPOST('label');
+		$result = $object->update($user);
+		if ($result < 0) {
+			setEventMessages($object->error, $object->errors, 'errors');
+		}
 	} elseif ($action == 'classifybilled' && $permissiontoadd) {
 		$object->fetch($id);
 		$result = $object->setBilled();
@@ -1566,6 +1578,9 @@ if ($action == 'create' && $usercancreate) {
 		print '<td colspan="3">';
 		print '<input type="text" name="ref_customer" value="'.dol_escape_htmltag(GETPOST('ref_customer', 'alpha')).'">';
 		print '</td></tr>'."\n";
+
+		// Label
+		print '<tr><td>'.$langs->trans('Label').'</td><td><input class="minwidth300" name="label" value="'.dol_escape_htmltag(GETPOST('label')).'" type="text"></td></tr>';
 
 		// Project
 		if (isModEnabled('project') && is_object($formproject)) {
@@ -2972,6 +2987,12 @@ if ($action == 'create' && $usercancreate) {
 		print '</tr>';
 	}
 
+	// Label
+	print '<tr>';
+	print '<td>'.$form->editfieldkey("Label", 'label', $object->label, $object, (int) $usercancreate).'</td>';
+	print '<td>'.$form->editfieldval("Label", 'label', $object->label, $object, $usercancreate, 'string', '', null, null, '', 0).'</td>';
+	print '</tr>';
+
 	// Date creation
 	print '<tr><td class="titlefieldmiddle">' . $langs->trans("DateCreation") . '</td>';
 	print '<td>' . dol_print_date($object->date_creation, "dayhour") . "</td>\n";
@@ -3946,11 +3967,15 @@ if ($action == 'create' && $usercancreate) {
 			}
 
 			// Set Billed and Closed
-			if ($object->status == Expedition::STATUS_VALIDATED) {
+			if ($object->status == Expedition::STATUS_VALIDATED || $object->status == Expedition::STATUS_CLOSED) {
 				if ($user->hasRight('expedition', 'creer') && $object->status > 0) {
 					if (!$object->billed && getDolGlobalString('WORKFLOW_BILL_ON_SHIPMENT') !== '0') {
 						print dolGetButtonAction('', $langs->trans('ClassifyBilled'), 'default', $_SERVER["PHP_SELF"] . '?action=classifybilled&token=' . newToken() . '&id=' . $object->id, '');
 					}
+				}
+			}
+			if ($object->status == Expedition::STATUS_VALIDATED) {
+				if ($user->hasRight('expedition', 'creer') && $object->status > 0) {
 					print dolGetButtonAction('', $langs->trans("Close"), 'default', $_SERVER["PHP_SELF"] . '?action=classifyclosed&token=' . newToken() . '&id=' . $object->id, '');
 				}
 			}
